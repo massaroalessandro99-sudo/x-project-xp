@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamFinder - Internet Explorer</title>
+    <style>
+        :root {
+            --xp-blue-title: linear-gradient(180deg, #0997ff, #0053ee 8%, #0050ee 40%, #06f 88%, #06f);
+            --xp-border: #00138c;
+            --xp-bg: #ece9d8;
+            --btn-bg: #f4f4f4; /* fallback */
+            --btn-border: #707070;
+            --hilight: #1e1e1e; /* fallback */
+            
+            /* Modern vars mapped to XP aesthetic for code compat */
+            --bg-primary: #ffffff;
+            --bg-secondary: #ece9d8;
+            --bg-card: #ffffff;
+            --accent: #0054E3; /* XP Blue */
+            --text-primary: #000000;
+            --text-secondary: #444444;
+            --border: #7f9db9;
+            --shadow: none;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: #3A6EA5; /* Desktop Blue */
+            font-family: 'Tahoma', sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        /* XP Window Frame */
+        .xp-window {
+            background: #ECE9D8;
+            border: 4px solid #0055EA;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .title-bar {
+            background: linear-gradient(180deg, #0997ff, #0053ee 3%, #0050ee 40%, #06f 100%);
+            padding: 6px 10px;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-shadow: 1px 1px #0f1089;
+            border-top-left-radius: 5px;
+            border-top-right-radius: 5px;
+        }
+
+        .title-bar-controls button {
+            width: 21px;
+            height: 21px;
+            border: 1px solid white;
+            background: transparent;
+            color: white;
+            font-family: sans-serif;
+            font-weight: bold;
+            border-radius: 3px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0;
+            margin-left: 2px;
+            background: linear-gradient(180deg, #f98e72, #ce3b16); /* Close btn style red-ish for X usually, keeping simple */
+        }
+        .title-bar-controls button.min { background: #0050ee; }
+        .title-bar-controls button.max { background: #0050ee; }
+        .title-bar-controls button.close { background: #e04a2f; }
+
+        /* Menu Bar */
+        .menu-bar {
+            background: #ECE9D8;
+            padding: 4px 10px;
+            border-bottom: 1px solid #dcdcdc;
+            display: flex;
+            gap: 12px;
+            font-size: 11px;
+        }
+        .menu-bar span { cursor: pointer; }
+        .menu-bar span:hover { background-color: #316ac5; color: white; }
+
+        /* Toolbar / Address Bar */
+        .toolbar {
+            background: #ECE9D8;
+            padding: 8px 10px;
+            border-bottom: 1px solid #999;
+            display: flex;
+            align-items: center;
+        }
+
+        .address-row {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            margin-top: 4px;
+        }
+        .address-label {
+            font-size: 11px;
+            color: #444;
+            margin-right: 8px;
+        }
+        
+        .search-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+        
+        /* Inputs XP Style */
+        select, input {
+            border: 1px solid #7f9db9;
+            padding: 4px;
+            font-family: 'Tahoma', sans-serif;
+            font-size: 12px;
+            margin-right: 4px;
+        }
+
+        select { height: 24px; }
+        input { flex: 1; height: 24px; }
+
+        .go-btn {
+            background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjM2E2ZWE1IiBkPSJNMCAwaDE2djE2SDB6Ii8+PHBhdGggZmlsbD0id2hpdGUiIGQ9Ik00IDhMNCA0bDgtNGw4IDhsLTggOGwtOC00eiIvPjwvc3ZnPg=="); /* Placeholder */
+            background-color: #55BC55;
+            border: 1px solid #336633;
+            color: white;
+            padding: 2px 12px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        /* Content Area */
+        .content-area {
+            background: white;
+            flex: 1;
+            padding: 20px;
+            border: 1px solid #7f9db9;
+            border-top: none; /* Merged with toolbar */
+            margin: 0 2px 2px 2px; /* Inner border */
+            min-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* Grid & Cards overrides */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            /* iOS 12 polyfill for gap */
+            /* gap: 16px; */
+        }
+        /* Gap polyfill */
+        .results-grid > * {
+            margin: 8px;
+        }
+
+        .card {
+            border: 1px solid #d0d0d0;
+            padding: 2px;
+            background: white;
+            cursor: pointer;
+        }
+        .card:hover { border-color: #316ac5; background: #eef3fb; }
+        
+        .poster-wrapper {
+            position: relative;
+            width: 100%;
+            padding-top: 150%;
+            background: #eee;
+        }
+        .poster {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover;
+            border: 1px solid #000;
+        }
+        
+        .card-info { padding: 4px 0; text-align: center; }
+        .card-title { font-size: 11px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .card-meta { font-size: 10px; color: #666; }
+
+        /* Modal XP Window Style */
+        .modal-backdrop {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+        .modal-backdrop.active { display: flex; }
+
+        .xp-dialog {
+            background: #ECE9D8;
+            border: 3px solid #0055EA;
+            width: 95%; /* Mobile friendly */
+            max-width: 600px;
+            box-shadow: 4px 4px 12px #333;
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
+        }
+
+        .dialog-content {
+            padding: 12px;
+            overflow-y: auto;
+        }
+
+        .layout-row {
+            display: flex;
+            /* gap: 12px; */
+        }
+        .layout-row > *:not(:last-child) { margin-right: 12px; }
+
+        @media (max-width: 600px) {
+            .layout-row { flex-direction: column; }
+            .layout-row > *:not(:last-child) { margin-right: 0; margin-bottom: 12px; }
+        }
+
+        /* Buttons */
+        .xp-btn {
+            background: #f0f0f0;
+            border: 1px solid #707070;
+            padding: 4px 12px;
+            font-family: inherit;
+            font-size: 11px;
+            cursor: pointer;
+            box-shadow: inset 1px 1px white, 1px 1px 2px #aaa;
+            text-decoration: none;
+            color: black;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 24px;
+        }
+        .xp-btn:active { box-shadow: inset 1px 1px 2px #aaa; }
+        
+        .hero { text-align: center; padding: 40px; }
+        h1 { font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif; color: #333; margin-bottom: 5px; }
+        
+        /* Links list */
+        .stream-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            /* gap: 8px; */
+        }
+        .stream-grid > * { margin: 4px; }
+
+        .hidden { display: none; }
+        
+        /* Status Bar */
+        .status-bar {
+            background: #ECE9D8;
+            border-top: 1px solid #999;
+            padding: 2px 8px;
+            font-size: 10px;
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+
+<div class="xp-window">
+    <div class="title-bar">
+        <span>StreamFinder - Microsoft Internet Explorer</span>
+        <div class="title-bar-controls">
+            <button class="min">_</button>
+            <button class="max">□</button>
+            <button class="close">X</button>
+        </div>
+    </div>
+    <div class="menu-bar">
+        <span>File</span>
+        <span>Edit</span>
+        <span>View</span>
+        <span>Favorites</span>
+        <span>Tools</span>
+        <span onclick="openAccountModal()">Help (Account)</span>
+    </div>
+    <div class="toolbar">
+        <div class="address-row">
+            <span class="address-label">Address</span>
+            <div class="search-wrapper">
+                <select id="typeSelect" style="width: 80px;">
+                    <option value="movie">Movie</option>
+                    <option value="tv">TV</option>
+                </select>
+                <input type="text" id="searchInput" placeholder="Search..." autocomplete="off">
+                <button id="searchBtn" class="go-btn">Go</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="content-area">
+        <div class="hero" id="heroMsg">
+            <h1>Welcome to StreamFinder</h1>
+            <p>Search for movies and TV shows above.</p>
+        </div>
+        
+        <div id="resultsGrid" class="results-grid"></div>
+    </div>
+
+    <div class="status-bar">
+        <span>Done</span>
+        <span>Internet</span>
+    </div>
+</div>
+
+<!-- Account Modal -->
+<div id="accountModal" class="modal-backdrop">
+    <div class="xp-dialog" style="max-width: 300px;">
+        <div class="title-bar">
+            <span>Login Stremio</span>
+            <div class="title-bar-controls">
+                <button class="close" onclick="closeAccountModal()">X</button>
+            </div>
+        </div>
+        <div class="dialog-content">
+            <p style="margin-top:0;">Enter credentials to retrieve Auth Key:</p>
+            <div style="margin-bottom:8px;">
+                <label style="display:block;font-size:11px;">Email:</label>
+                <input type="email" id="stremioEmail" style="width:100%;">
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="display:block;font-size:11px;">Password:</label>
+                <input type="password" id="stremioPassword" style="width:100%;">
+            </div>
+            <div style="text-align:right;">
+                <button class="xp-btn" onclick="doLogin()">Login</button>
+            </div>
+            <div id="tokenResult" style="margin-top:8px;font-size:10px;color:green;"></div>
+            <div id="displayAuth" style="margin-top:4px;font-size:9px;color:blue;word-break:break-all;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Movie Details Modal -->
+<div id="modal" class="modal-backdrop">
+    <div class="xp-dialog">
+        <div class="title-bar">
+            <span id="modalTitle">Details</span>
+            <div class="title-bar-controls">
+                <button class="close" onclick="closeModal()">X</button>
+            </div>
+        </div>
+        
+        <div class="dialog-content">
+            <div class="layout-row">
+                <div style="width: 140px; flex-shrink:0;">
+                    <div class="poster-wrapper">
+                        <img id="modalPoster" class="poster" src="" alt="">
+                    </div>
+                </div>
+                <div style="flex:1;">
+                    <p id="modalOverview" style="font-size:12px; margin-top:0;"></p>
+                    
+                    <div id="episodeSelector" style="display:none; margin: 12px 0; padding: 8px; border: 1px solid #999; background: #eee;">
+                        <span style="font-size:11px;">Season:</span>
+                        <input type="number" id="seasonInput" min="1" value="1" style="width:40px;">
+                        <span style="font-size:11px;">Ep:</span>
+                        <input type="number" id="episodeInput" min="1" value="1" style="width:40px;">
+                    </div>
+
+                    <fieldset style="border:1px solid #999; padding:8px; margin-bottom:8px;">
+                        <legend style="font-size:11px;">Stremio Native</legend>
+                        <div class="stream-grid" id="stremioLinks"></div>
+                    </fieldset>
+                    
+                    <fieldset style="border:1px solid #999; padding:8px;">
+                        <legend style="font-size:11px;">Web Players</legend>
+                        <div class="stream-grid" id="webLinks"></div>
+                    </fieldset>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Polyfill for old browsers if needed (mostly handled by vanilla logic)
+    // CONFIG
+    const TMDB_KEY = 'e0f8c3121386db3c0c8a93f2da63804f';
+    const IMG_BASE = 'https://image.tmdb.org/t/p/w185'; // Smaller for XP feel
+
+    let currentItem = null;
+    let authKey = localStorage.getItem('stremio_authKey');
+    if(authKey) document.getElementById('displayAuth').textContent = 'Token: ' + authKey.substring(0,10) + '...';
+
+    // Search
+    document.getElementById('searchBtn').onclick = function() { search(); };
+    document.getElementById('searchInput').onkeydown = function(e) { if(e.key === 'Enter') search(); };
+
+    async function search() {
+        const query = document.getElementById('searchInput').value;
+        const type = document.getElementById('typeSelect').value;
+        if (!query) return;
+
+        document.getElementById('heroMsg').style.display = 'none';
+        const grid = document.getElementById('resultsGrid');
+        grid.innerHTML = '<div style="padding:20px;">Searching...</div>';
+
+        try {
+            const res = await fetch('https://api.themoviedb.org/3/search/' + type + '?api_key=' + TMDB_KEY + '&query=' + encodeURIComponent(query));
+            const data = await res.json();
+            
+            grid.innerHTML = '';
+            
+            if(!data.results || !data.results.length) {
+                grid.innerHTML = '<div style="padding:20px;">No results found.</div>';
+                return;
+            }
+
+            data.results.forEach(function(item) {
+                const card = document.createElement('div');
+                card.className = 'card';
+                const title = item.title || item.name;
+                const year = (item.release_date || item.first_air_date || '').split('-')[0];
+                const img = item.poster_path ? IMG_BASE + item.poster_path : '';
+                
+                // HTML construction
+                let html = '<div class="poster-wrapper">';
+                if(img) html += '<img src="' + img + '" class="poster">';
+                else html += '<div class="poster" style="display:flex;align-items:center;justify-content:center;font-size:10px;">No IMG</div>';
+                html += '</div>';
+                html += '<div class="card-info"><div class="card-title">' + title + '</div>';
+                html += '<div class="card-meta">' + year + '</div></div>';
+                
+                card.innerHTML = html;
+                card.onclick = function() { openModal(item, type); };
+                grid.appendChild(card);
+            });
+        } catch(e) {
+            grid.innerHTML = '<div style="padding:20px;color:red;">Error: ' + e.message + '</div>';
+        }
+    }
+
+    async function openModal(item, type) {
+        currentItem = { ...item, type }; // Spread operator works in Safari 11+
+        document.getElementById('modalTitle').textContent = item.title || item.name;
+        document.getElementById('modalOverview').textContent = item.overview;
+        document.getElementById('modalPoster').src = item.poster_path ? 'https://image.tmdb.org/t/p/w342' + item.poster_path : '';
+
+        document.getElementById('episodeSelector').style.display = type === 'tv' ? 'block' : 'none';
+        document.getElementById('modal').classList.add('active');
+
+        // Reset inputs
+        document.getElementById('seasonInput').value = 1;
+        document.getElementById('episodeInput').value = 1;
+
+        updateLinks();
+
+        // Listen for episode changes
+        document.getElementById('seasonInput').onchange = updateLinks;
+        document.getElementById('episodeInput').onchange = updateLinks;
+    }
+
+    async function updateLinks() {
+        if (!currentItem) return;
+        const type = currentItem.type;
+        const id = currentItem.id;
+        const season = document.getElementById('seasonInput').value;
+        const episode = document.getElementById('episodeInput').value;
+
+        // Get IMDB ID
+        let imdbId = null;
+        const stremioLinks = document.getElementById('stremioLinks');
+        const webLinks = document.getElementById('webLinks');
+        
+        stremioLinks.innerHTML = 'Loading IDs...';
+        webLinks.innerHTML = '';
+
+        try {
+            const res = await fetch('https://api.themoviedb.org/3/' + type + '/' + id + '/external_ids?api_key=' + TMDB_KEY);
+            const data = await res.json();
+            imdbId = data.imdb_id;
+        } catch (e) { }
+
+        stremioLinks.innerHTML = '';
+        
+        if (imdbId) {
+            const stremioLink = type === 'movie'
+                ? 'stremio://detail/movie/' + imdbId
+                : 'stremio://detail/series/' + imdbId + '/' + season + '/' + episode;
+
+            const webLink = type === 'movie'
+                ? 'https://web.stremio.com/#/detail/movie/' + imdbId
+                : 'https://web.stremio.com/#/detail/series/' + imdbId + '/' + season + '/' + episode;
+
+            stremioLinks.innerHTML = 
+                '<a href="' + stremioLink + '" class="xp-btn">Open App</a>' +
+                '<a href="' + webLink + '" target="_blank" class="xp-btn">Open Web</a>';
+        } else {
+            stremioLinks.innerHTML = '<span>No IMDB ID found</span>';
+        }
+
+        // Web Links (Embeds)
+        const embeds = [
+            { name: 'VixSrc', url: type === 'movie' ? 'https://vixsrc.to/movie/' + id : 'https://vixsrc.to/tv/' + id + '/' + season + '/' + episode },
+            { name: 'VidSrc', url: type === 'movie' ? 'https://vidsrc.to/embed/movie/' + id : 'https://vidsrc.to/embed/tv/' + id + '/' + season + '/' + episode },
+            { name: 'Scan Streamr', id: 'scanBtn', action: true }
+        ];
+
+        let webHtml = '';
+        embeds.forEach(function(s) {
+            if (s.action) {
+                // Pass arguments carefully
+                webHtml += '<a id="' + s.id + '" href="#" class="xp-btn" onclick="scanWebStreamr(this, \'' + (imdbId || '') + '\', \'' + season + '\', \'' + episode + '\'); return false;">' + s.name + '</a>';
+            } else {
+                webHtml += '<a href="' + s.url + '" target="_blank" class="xp-btn">Play ' + s.name + '</a>';
+            }
+        });
+        webLinks.innerHTML = webHtml;
+    }
+
+    async function scanWebStreamr(btn, imdbId, season, episode) {
+        if (!imdbId) { btn.textContent = 'No IMDB ID'; return; }
+        btn.textContent = 'Scanning...';
+
+        const type = currentItem.type === 'movie' ? 'movie' : 'series';
+        const sID = type === 'movie' ? imdbId : imdbId + ':' + season + ':' + episode;
+
+        try {
+            // Note: If adding Auth Key to this request was the 'token option', it would go here.
+            // Currently unmodified from original behavior as per request.
+            const res = await fetch('https://webstreamr.hayd.uk/stream/' + type + '/' + encodeURIComponent(sID) + '.json');
+            const data = await res.json();
+
+            const stream = (data.streams && data.streams.find(function(s) { return s.name && s.name.includes('VixSrc'); })) || (data.streams && data.streams[0]);
+            if (stream) {
+                btn.href = stream.url;
+                btn.onclick = null;
+                btn.target = '_blank';
+                btn.textContent = 'Direct Play Found!';
+                btn.style.fontWeight = 'bold';
+                btn.style.borderColor = 'green';
+            } else {
+                btn.textContent = 'Not Found';
+            }
+        } catch (e) {
+            console.error(e);
+            btn.textContent = 'Error';
+        }
+    }
+
+    // Auth
+    function openAccountModal() { document.getElementById('accountModal').classList.add('active'); }
+    function closeAccountModal() { document.getElementById('accountModal').classList.remove('active'); }
+    function closeModal() { document.getElementById('modal').classList.remove('active'); }
+
+    async function doLogin() {
+        const email = document.getElementById('stremioEmail').value;
+        const password = document.getElementById('stremioPassword').value;
+
+        try {
+            const res = await fetch('https://api.strem.io/api/login', {
+                method: 'POST',
+                body: JSON.stringify({ email: email, password: password, type: 'Auth' })
+            });
+
+            const data = await res.json();
+            if (data.result && data.result.authKey) {
+                localStorage.setItem('stremio_authKey', data.result.authKey);
+                document.getElementById('tokenResult').textContent = 'Success!';
+                authKey = data.result.authKey;
+                document.getElementById('displayAuth').textContent = 'Token: ' + authKey.substring(0,10) + '...';
+            } else {
+                document.getElementById('tokenResult').textContent = 'Failed: ' + (data.error || 'Unknown');
+                document.getElementById('tokenResult').style.color = 'red';
+            }
+        } catch (e) {
+            document.getElementById('tokenResult').textContent = 'Error: ' + e.message;
+        }
+    }
+</script>
+</body>
+</html>
